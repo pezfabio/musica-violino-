@@ -80,7 +80,7 @@ summary{font-weight:800;cursor:pointer;min-height:44px}
 .dt{fill:var(--ink)}
 .ac{font:700 22px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
 .lb{font:700 9.5px Nunito,system-ui,sans-serif;fill:var(--mut);text-anchor:middle}
-.tap{width:100%;min-height:130px;font-size:1.5rem;margin-top:10px;border-radius:24px}
+.tap{width:100%;min-height:130px;font-size:1.5rem;margin-top:10px;border-radius:24px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tap.hit3{background:var(--acc);border-color:var(--acc);color:#fff}
 .tu{text-align:center;font-size:1.5rem;font-weight:800;min-height:1.6em}
 .mtr{position:relative;height:14px;background:linear-gradient(90deg,var(--bad),var(--ok) 42%,var(--ok) 58%,var(--bad));border-radius:8px;margin:12px 4px}
@@ -94,6 +94,9 @@ summary{font-weight:800;cursor:pointer;min-height:44px}
 .fg.on .f{fill:var(--acc)}.fg.on .s{stroke:var(--acc)}
 .cr{text-align:center}
 .hit{fill:transparent;cursor:grab}
+#cp .staff,#rst .staff,#pst .staff,#tr .staff{max-width:none}
+.sh{margin:14px 2px 0;color:var(--mut);font-size:.95rem}
+a.btnlink{display:block;text-align:center;padding:12px;border-radius:16px;background:var(--pri);color:#fff;font-weight:800;text-decoration:none;margin:10px 0}
 .ts{font:800 25px Nunito,system-ui,sans-serif;text-anchor:middle;fill:var(--ink)}
 #cp .staff{touch-action:none;margin-bottom:6px}
 .pal,.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
@@ -181,6 +184,7 @@ summary{font-weight:800;cursor:pointer;min-height:44px}
     <p class="t">Componi la tua melodia! Tocca una figura per aggiungerla, poi <b>trascina la nota su e giù</b>. Con ♯ e ♭ alzi o abbassi il suono, con • aggiungi il punto. Due crome vicine si uniscono da sole.</p>
     <div class="chips" id="lc"></div><p class="t" id="lcd"></p>
     <div class="chips" id="ts"><button data-s="2">2/4</button><button data-s="3">3/4</button><button class="on" data-s="4">4/4</button></div>
+    <div class="chips" id="ky"><button class="on" data-k="0">Do</button><button data-k="1">Sol (1♯)</button><button data-k="2">Re (2♯)</button><button data-k="3">La (3♯)</button><button data-k="-1">Fa (1♭)</button></div>
     <div class="box">
       <div class="pt" id="pt"></div>
       <div id="cp"></div>
@@ -199,6 +203,7 @@ summary{font-weight:800;cursor:pointer;min-height:44px}
         <button id="rb">➖ Battuta</button>
         <button id="cl">↺ Nuova</button>
         <button id="sv">💾 Salva</button>
+        <button id="pr">🖨 Stampa</button>
       </div>
       <button class="pri" id="pl2">▶ Suona con il violino</button>
       <div style="display:flex;gap:8px;margin-top:10px"><input id="tt" maxlength="30" placeholder="Titolo del brano" aria-label="Titolo del brano"><button id="lbk" style="min-width:120px">📚 In libreria</button></div>
@@ -206,7 +211,9 @@ summary{font-weight:800;cursor:pointer;min-height:44px}
     </div>
   </section>
   <section id="bra" hidden>
-    <p class="t">Brani facili e famosi, divisi per livello. Premi <b>Apri</b> per ascoltarli, al loro tempo originale (♩ = battiti al minuto), e modificarli in Componi. Puoi aggiungere i tuoi brani dalla scheda Componi («In libreria») o incollando un codice.</p>
+    <p class="t">Brani facili e famosi, divisi per tonalità e per dita da usare (da «solo corde vuote» fino a «tutte le dita»), oppure per livello. Premi <b>Apri</b> per ascoltarli, al loro tempo originale (♩ = battiti al minuto), e modificarli in Componi. Puoi aggiungere i tuoi brani dalla scheda Componi («In libreria») o incollando un codice.</p>
+    <a class="btnlink" href="Libreria-brani-violino.pdf" target="_blank" rel="noopener">📄 Scarica lo spartito di tutti i brani (PDF)</a>
+    <div class="chips" id="lmo"><button class="on" data-m="1">Per tonalità</button><button data-m="0">Per livello</button></div>
     <div id="lib"></div>
     <div class="box">
       <h3 style="margin:0 0 6px">➕ Aggiungi un brano</h3>
@@ -216,7 +223,7 @@ summary{font-weight:800;cursor:pointer;min-height:44px}
     </div>
   </section>
     <section id="rit" hidden>
-    <p class="t">Batti il ritmo! Ascolta il metronomo (4 battiti di attacco), poi tocca il grande pulsante in corrispondenza di ogni nota. Le pause non si battono.</p>
+    <p class="t">Ascolta il ritmo. Poi, dopo 4 battiti di metronomo, <b>tieni premuto</b> il grande pulsante per tutta la durata di ogni suono e <b>rilascialo</b> nelle pause. Puoi farlo seguendo il suono del violino oppure senza.</p>
     <div class="chips" id="lr"></div><p class="t" id="lrd"></p>
     <div class="box" id="rq"></div>
   </section>
@@ -383,41 +390,49 @@ $('#mt').onclick=()=>{metOn=!metOn;$('#mt').classList.toggle('on',metOn);$('#mt'
 
 /* Tastiera del violino vista dall'alto */
 const OP=[55,62,69,76],SN=['Sol','Re','La','Mi'];
-function fbSVG(n,a){
+function fbSVG(n,a,o){
   const m=mi(n,a);let k=3,s=-1;
   for(;k>=0;k--){s=m-OP[k];if(s>=0&&s<=7)break}
+  if(o&&o.k!=null){k=o.k;s=m-OP[k]}
   if(k<0)return null;
   const X=(j,y)=>40+26*j+(-14+12*j)*(y-18)/204;
   let h='<svg viewBox="0 0 160 232"><polygon points="28,18 132,18 156,222 8,222" fill="#3b2a20"/><rect x="28" y="12" width="104" height="7" fill="#e8dcc8"/>';
   SN.forEach((t,j)=>{h+=`<line x1="${X(j,18)}" y1="18" x2="${X(j,222)}" y2="222" stroke="${j==k?'#ffa05c':'#cfc6b8'}" stroke-width="${j==k?3.4:1.4+(3-j)*.4}"/><text x="${X(j,18)}" y="9" font-size="11" text-anchor="middle">${t}</text>`});
-  const y=s?18+(1-2**(-s/12))*244:8,f=[0,1,1,2,2,3,3,4][s];
+  const y=s?18+(1-2**(-s/12))*244:8,f=o&&o.f!=null?o.f:[0,1,1,2,2,3,3,4][s];
   if(s)h+=`<circle cx="${X(k,y)}" cy="${y}" r="11" fill="#ffa05c"/><text x="${X(k,y)}" y="${y+5}" font-size="14" font-weight="800" text-anchor="middle" style="fill:#2b2350">${f}</text>`;
   return[h+'</svg>',`${SN[k]} · ${s?f+'° dito':'corda vuota'}<br>${String(Math.round(440*2**((m-69)/12)*10)/10).replace('.',',')} Hz`];
 }
 let ft;
-function fbShow(n,a=0){
-  const r=fbSVG(n,a);if(!r)return;
+function fbShow(n,a=0,o){
+  const r=fbSVG(n,a,o);if(!r)return;
   const e=$('#fbf');e.innerHTML=r[0]+`<div>${r[1]}</div>`;e.hidden=false;
   clearTimeout(ft);ft=setTimeout(()=>{e.hidden=true},4200);
 }
 /* Riproduzione: durate in battiti (a 60 bpm 1 battito = 1 secondo), con metronomo */
-function playList(L,step,end,BEAT=1,acc=4){
+function playList(L,step,end,BEAT=1,acc=4,off=0,rh=0){
   let t=0;
-  L.forEach((q,i)=>{const d=q.b*BEAT;if(!q.r)tone(fq(q.n,q.a),Math.max(.12,d*.95),t);setTimeout(()=>{if(step)step(i);if(!q.r)fbShow(q.n,q.a)},t*1000);t+=d});
-  met(Math.ceil(t/BEAT-1e-6),BEAT,0,acc);
-  if(end)setTimeout(end,t*1000);
+  L.forEach((q,i)=>{const d=q.b*BEAT;if(!q.r)tone(fq(q.n,q.a),Math.max(.12,d*.95),t+off);setTimeout(()=>{if(step)step(i);if(!q.r&&!rh)fbShow(q.n,q.a,q)},(t+off)*1000);t+=d});
+  if(!rh)met(Math.ceil(t/BEAT-1e-6),BEAT,0,acc);
+  if(end)setTimeout(end,(t+off)*1000);
 }
 const ply=(n,a=0,beats=2)=>playList([{n,a,b:beats}]);
 const pv=(n,a=0)=>{tone(fq(n,a),.45);fbShow(n,a)};
 
 /* Pentagramma */
 const B=105,Y=n=>B-n*6;
+const SHL=[3,0,4,1,5,2,6],FLL=[6,2,5,1,4,0,3];
+const kAlt=(n,ks)=>{const L=((n+2)%7+7)%7;return ks>0?(SHL.slice(0,ks).includes(L)?1:0):ks<0?(FLL.slice(0,-ks).includes(L)?-1:0):0};
 function staff(ns,o={}){
-  let s=`<svg class="staff" viewBox="${o.vb||'0 0 300 160'}" role="img" aria-label="Pentagramma in chiave di violino">`;
-  for(let i=0;i<5;i++)s+=`<line x1="8" x2="292" y1="${B-i*12}" y2="${B-i*12}"/>`;
+  const W=o.w||300,xe=o.xe||W-8,ks=o.ks||0;
+  let s=`<svg class="staff" viewBox="${o.vb||'0 0 '+W+' 160'}" role="img" aria-label="Pentagramma in chiave di violino">`;
+  for(let i=0;i<5;i++)s+=`<line x1="8" x2="${xe}" y1="${B-i*12}" y2="${B-i*12}"/>`;
   s+=`<path class="clef" transform="translate(30 ${B-12})" d="M0 26C0 34 11 34 10 24C9 16 6 6 6 -10L6 -44C6 -58 15 -62 17 -52C19 -42 4 -28 -8 -16C-16 -6 -10 10 4 10C16 10 18 -6 8 -8C0 -9 -4 -2 2 2"/>`;
-  if(o.ts)s+=`<text class="ts" x="64" y="${B-26}">${o.ts}</text><text class="ts" x="64" y="${B-2}">4</text>`;
-  if(o.bl)s+=`<line x1="292" x2="292" y1="${B-48}" y2="${B}" style="stroke-width:2.6"/>`;
+  if(ks){const ord=ks>0?[8,5,9,6,3,7,4]:[4,7,3,6,2,5,1];for(let i=0;i<Math.abs(ks);i++)s+=`<text class="ac" x="${56+i*11}" y="${Y(ord[i])+7}">${ks>0?'♯':'♭'}</text>`}
+  if(o.ts)s+=`<text class="ts" x="${o.tx||64}" y="${B-26}">${o.ts}</text><text class="ts" x="${o.tx||64}" y="${B-2}">4</text>`;
+  (o.bls||[]).forEach((x,i,a)=>{
+    if(o.fin&&i==a.length-1)s+=`<line x1="${x-5}" x2="${x-5}" y1="${B-48}" y2="${B}" style="stroke-width:1.6"/><line x1="${x}" x2="${x}" y1="${B-48}" y2="${B}" style="stroke-width:3.6"/>`;
+    else s+=`<line x1="${x}" x2="${x}" y1="${B-48}" y2="${B}" style="stroke-width:1.6"/>`;
+  });
   const BG={};
   ns.forEach(q=>{if(q.bi!=null)(BG[q.bi]=BG[q.bi]||[]).push(q)});
   for(const k in BG){const g=BG[k],ys=g.map(q=>Y(q.n));g.up=g.reduce((a,q)=>a+q.n,0)<4*g.length;g.tip=g.up?Math.min(...ys)-34:Math.max(...ys)+34;g.forEach(q=>{q.g=g})}
@@ -429,11 +444,11 @@ function staff(ns,o={}){
       if(i!=null)s+=`<circle class="hit" cx="${x}" cy="${B-24}" r="17" data-i="${i}"/>`;
       return;
     }
-    const y=Y(n),up=q.g?q.g.up:n<4,sx=up?x+6.5:x-6.5,tip=q.g?q.g.tip:(up?y-36:y+36),dd=up?1:-1;
+    const y=Y(n),up=q.g?q.g.up:n<4,sx=up?x+6.5:x-6.5,tip=q.g?q.g.tip:(up?y-36:y+36),dd=up?1:-1,ka=kAlt(n,ks);
     const L=k=>{s+=`<line x1="${x-13}" x2="${x+13}" y1="${Y(k)}" y2="${Y(k)}"/>`};
     for(let k=-2;k>=n;k-=2)L(k);
     for(let k=10;k<=n;k+=2)L(k);
-    if(a)s+=`<text class="ac" x="${x-20}" y="${y+7}">${a>0?'♯':'♭'}</text>`;
+    if(a!=ka)s+=`<text class="ac" x="${x-20}" y="${y+7}">${a>0?'♯':a<0?'♭':'♮'}</text>`;
     if(v)s+=`<line class="st" x1="${sx}" x2="${sx}" y1="${y}" y2="${tip}"/>`;
     if(v==3&&!q.g)s+=`<path class="fl" d="M${sx} ${tip}C${sx+2} ${tip+10*dd} ${sx+16} ${tip+12*dd} ${sx+12} ${tip+22*dd}"/>`;
     s+=`<ellipse class="nh ${v<2?'op':''} ${c}" cx="${x}" cy="${y}" rx="7.5" ry="5.5" transform="rotate(-20 ${x} ${y})"/>`;
@@ -538,30 +553,44 @@ $('#sb').innerHTML=C.map((o,j)=>`<button data-j="${j}">${o.s}<small>${o.c} corda
 $$('#sb button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;ply(C[j].n,0,2);dc(j)});
 $('#dia').onclick=()=>ply(3,0,4);
 
-/* Composizione: 5 livelli, pause, misure 2/4 3/4 4/4 */
+/* Composizione: 5 livelli, pause, misure, tonalità */
 const CD=['Corde vuote, valori lunghi','Corde vuote, tutti i valori','Tutte le note, senza punto','Con il punto di valore','Con diesis e bemolli'];
 const CC=[{v:[0,1],n:OPN,d:0,a:0},{v:[0,1,2,3],n:OPN,d:0,a:0},{v:[0,1,2,3],n:R(-5,11),d:0,a:0},{v:[0,1,2,3],n:R(-5,11),d:1,a:0},{v:[0,1,2,3],n:R(-5,11),d:1,a:1}];
 let lc=0;const cfg=()=>CC[lc];
 const snap=n=>cfg().n.reduce((p,c)=>Math.abs(c-n)<Math.abs(p-n)?c:p);
-const comp={bars:1,ns:[],sel:null,play:null,msg:'',bpm:60,ts:4,rest:0},fm=x=>String(x).replace('.',',');
+const comp={bars:1,ns:[],sel:null,play:null,msg:'',bpm:60,ts:4,ks:0,rest:0},fm=x=>String(x).replace('.',',');
 const sums=()=>{const s=Array(comp.bars).fill(0);comp.ns.forEach(q=>s[q.b]+=bt(q));return s};
-function cH(ns,bars,sel,play,ts=4){
-  const a=Array(bars).fill(0),w=176/ts;let h='',bi=0;
-  const L=ns.map((q,i)=>{const x=92+a[q.b]*w;a[q.b]+=bt(q);return{...q,i,x,c:q===play?'on':(q===sel&&!play?'sel':'')}});
+/* Disposizione "da spartito": più battute per riga, chiave e armatura a ogni riga, tempo solo nella prima */
+function cH(ns,bars,sel,play,ts=4,ks=0,bpr=0){
+  bpr=bpr||(innerWidth<460?2:innerWidth<700?3:4);
+  const kw=Math.abs(ks)*11,bw=Math.max(112,ts*36),A=60+kw,T=22,W=A+T+bpr*bw+8;
+  const L=ns.map((q,i)=>({...q,i,c:q===play?'on':(q===sel&&!play?'sel':'')})),sm=Array(bars).fill(0);
+  L.forEach(q=>{q.o=sm[q.b]||0;sm[q.b]=q.o+bt(q)});
+  let bi=0;
   for(let b=0;b<bars;b++){
     const g=L.filter(q=>q.b==b);
-    for(let j=0;j<g.length-1;j++)if(g[j].v==3&&!g[j].d&&!g[j].r&&g[j+1].v==3&&!g[j+1].d&&!g[j+1].r){g[j].bi=g[j+1].bi=bi++;j++}
-    h+=staff(g,{ts:b?0:ts,bl:1});
+    for(let j=0;j<g.length-1;j++){const x=g[j],y=g[j+1];if(x.v==3&&!x.d&&!x.r&&y.v==3&&!y.d&&!y.r&&Number.isInteger(x.o)){x.bi=y.bi=bi++;j++}}
   }
-  return[h,a];
+  let h='';
+  for(let r=0;r*bpr<bars;r++){
+    const x0=A+(r?0:T),bwr=(W-8-x0)/bpr,nb=Math.min(bpr,bars-r*bpr),notes=[],bls=[];
+    for(let j=0;j<nb;j++){
+      const b=r*bpr+j,xs=x0+j*bwr;
+      L.filter(q=>q.b==b).forEach(q=>{q.x=xs+12+q.o*(bwr-24)/ts;notes.push(q)});
+      bls.push(xs+bwr);
+    }
+    h+=staff(notes,{w:W,xe:x0+nb*bwr,ks,ts:r?0:ts,tx:56+kw+10,bls,fin:(r+1)*bpr>=bars});
+  }
+  return[h,sm];
 }
 function say(m){comp.msg=m;rc();clearTimeout(say.t);say.t=setTimeout(()=>{comp.msg='';rc()},2800)}
 function rc(){
-  const[h,a]=cH(comp.ns,comp.bars,comp.sel,comp.play,comp.ts);
+  const[h,a]=cH(comp.ns,comp.bars,comp.sel,comp.play,comp.ts,comp.ks);
   $('#cp').innerHTML=h;
   $('#pt').textContent=cur?'Composizione di '+cur:'Composizione';
   $('#cm').textContent=comp.msg||(comp.bars>3?`${a.filter(s=>s==comp.ts).length} battute complete su ${comp.bars}`:a.map((s,b)=>`Battuta ${b+1}: ${fm(s)} su ${comp.ts} tempi${s==comp.ts?' ✅':''}`).join('  ·  '));
 }
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(rc,150)});
 const palH=()=>F.map((f,i)=>`<button data-v="${i}">${comp.rest?rest(i):fig(i)}<small>${f.t}</small></button>`).join('');
 function applyLC(){
   const c=cfg();
@@ -574,8 +603,9 @@ $('#pal').onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   const v=+b.dataset.v,s=sums(),k=s.findIndex(x=>x+F[v].b<=comp.ts);
   if(k<0)return say(s.every(x=>x==comp.ts)?'Le battute sono piene! Aggiungi una battuta o togli una nota.':'Non c’è posto: aggiungi una battuta o scegli una figura più corta.');
-  const q={v,d:0,a:0,r:comp.rest,n:comp.rest?4:snap(comp.sel&&!comp.sel.r?comp.sel.n:3),b:k};
-  comp.ns.push(q);comp.ns.sort((x,y)=>x.b-y.b);comp.sel=q;if(!q.r)pv(q.n,0);rc();
+  const n=comp.rest?4:snap(comp.sel&&!comp.sel.r?comp.sel.n:3);
+  const q={v,d:0,a:comp.rest?0:kAlt(n,comp.ks),r:comp.rest,n,b:k};
+  comp.ns.push(q);comp.ns.sort((x,y)=>x.b-y.b);comp.sel=q;if(!q.r)pv(q.n,q.a);rc();
 };
 $('#rm').onclick=()=>{comp.rest=comp.rest?0:1;applyLC()};
 const need=np=>{
@@ -584,10 +614,14 @@ const need=np=>{
   if(np&&q.r){say('Le pause non hanno altezza!');return null}
   return q;
 };
-const mv=d=>{const q=need(1);if(!q)return;const l=cfg().n,i=l.indexOf(snap(q.n));q.n=l[Math.max(0,Math.min(l.length-1,i+d))];pv(q.n,q.a);rc()};
+const mv=d=>{
+  const q=need(1);if(!q)return;
+  const l=cfg().n,i=l.indexOf(snap(q.n)),rel=q.a-kAlt(q.n,comp.ks);
+  q.n=l[Math.max(0,Math.min(l.length-1,i+d))];q.a=kAlt(q.n,comp.ks)+rel;q.k=null;pv(q.n,q.a);rc();
+};
 $('#up').onclick=()=>mv(1);$('#dn').onclick=()=>mv(-1);
-$('#ds').onclick=()=>{const q=need(1);if(q){q.a=q.a==1?0:1;pv(q.n,q.a);rc()}};
-$('#bm').onclick=()=>{const q=need(1);if(q){q.a=q.a==-1?0:-1;pv(q.n,q.a);rc()}};
+$('#ds').onclick=()=>{const q=need(1);if(q){const ka=kAlt(q.n,comp.ks);q.a=q.a==ka+1?ka:ka+1;pv(q.n,q.a);rc()}};
+$('#bm').onclick=()=>{const q=need(1);if(q){const ka=kAlt(q.n,comp.ks);q.a=q.a==ka-1?ka:ka-1;pv(q.n,q.a);rc()}};
 $('#dt').onclick=()=>{
   const q=need();if(!q)return;
   const s=sums()[q.b]-bt(q);q.d=q.d?0:1;
@@ -595,7 +629,7 @@ $('#dt').onclick=()=>{
   rc();
 };
 $('#de').onclick=()=>{const q=need();if(!q)return;comp.ns.splice(comp.ns.indexOf(q),1);comp.sel=null;rc()};
-$('#ab').onclick=()=>{if(comp.bars>=16)return say('Massimo 16 battute!');comp.bars++;rc()};
+$('#ab').onclick=()=>{if(comp.bars>=24)return say('Massimo 24 battute!');comp.bars++;rc()};
 $('#rb').onclick=()=>{
   if(comp.bars<2)return say('Serve almeno una battuta.');
   if(comp.ns.some(q=>q.b==comp.bars-1))return say('L’ultima battuta non è vuota: togli prima le sue note.');
@@ -607,17 +641,25 @@ $$('#ts button').forEach(b=>b.onclick=()=>{
   if(sums().some(x=>x>s))return say('Alcune battute sono troppo lunghe per questa misura.');
   comp.ts=s;tsUI();rc();
 });
-$('#cl').onclick=()=>{comp.ns=[];comp.sel=null;comp.bars=1;comp.bpm=60;comp.ts=4;comp.rest=0;bpmUI();tsUI();applyLC();rc()};
+const kyUI=()=>$$('#ky button').forEach(b=>b.classList.toggle('on',+b.dataset.k==comp.ks));
+$$('#ky button').forEach(b=>b.onclick=()=>{
+  const nk=+b.dataset.k;
+  comp.ns.forEach(q=>{if(!q.r)q.a=q.a-kAlt(q.n,comp.ks)+kAlt(q.n,nk)});
+  comp.ks=nk;kyUI();rc();
+});
+$('#cl').onclick=()=>{comp.ns=[];comp.sel=null;comp.bars=1;comp.bpm=60;comp.ts=4;comp.ks=0;comp.rest=0;bpmUI();tsUI();kyUI();applyLC();rc()};
+$('#pr').onclick=()=>{try{window.print()}catch(e){}};
+const strip=ns=>ns.map(({v,d,n,a,b,r})=>({v,d,n,a,b,r}));
 $('#sv').onclick=()=>{
   const d=pd();
   if(!d)return say('Crea prima un profilo nella scheda Profilo!');
   if(!comp.ns.length)return say('Componi qualcosa prima!');
-  d.comps.push({t:today(),bars:comp.bars,ts:comp.ts,ns:comp.ns.map(({v,d,n,a,b,r})=>({v,d,n,a,b,r}))});
+  d.comps.push({t:today(),bars:comp.bars,ts:comp.ts,ks:comp.ks,ns:strip(comp.ns)});
   d.comps=d.comps.slice(-10);psave();logAdd('Composizione salvata','💾',20);say('Composizione salvata nel tuo profilo! 💾');
 };
 $('#pl2').onclick=()=>{
   if(!comp.ns.length)return say('Aggiungi qualche nota!');
-  playList(comp.ns.map(q=>({n:q.n,a:q.a,b:bt(q),r:q.r})),i=>{comp.play=comp.ns[i];rc()},()=>{comp.play=null;rc();if(sums().every(x=>x==comp.ts))say('Bravo, hai composto una melodia completa! 🎉')},60/comp.bpm,comp.ts);
+  playList(comp.ns.map(q=>({n:q.n,a:q.a,b:bt(q),r:q.r,k:q.k,f:q.f})),i=>{comp.play=comp.ns[i];rc()},()=>{comp.play=null;rc();if(sums().every(x=>x==comp.ts))say('Bravo, hai composto una melodia completa! 🎉')},60/comp.bpm,comp.ts);
 };
 let dr=null;const cp=$('#cp');
 cp.onpointerdown=e=>{
@@ -631,7 +673,7 @@ cp.onpointerdown=e=>{
 cp.onpointermove=e=>{
   if(!dr)return;
   const r=cp.querySelectorAll('svg')[dr.b].getBoundingClientRect(),n=snap(Math.max(-5,Math.min(11,Math.round((B-(e.clientY-r.top)*160/r.height)/6))));
-  if(n!=dr.q.n){dr.q.n=n;pv(n,dr.q.a);rc()}
+  if(n!=dr.q.n){const rel=dr.q.a-kAlt(dr.q.n,comp.ks);dr.q.n=n;dr.q.a=kAlt(n,comp.ks)+rel;dr.q.k=null;pv(n,dr.q.a);rc()}
 };
 cp.onpointerup=cp.onpointercancel=()=>{dr=null};
 const bpmUI=()=>{$('#tmv').textContent='♩ = '+comp.bpm};
@@ -640,48 +682,56 @@ $('#tmp').onclick=()=>{comp.bpm=Math.min(160,comp.bpm+4);bpmUI()};
 bpmUI();
 const setLC=lvl('lc',CD,i=>{lc=i;applyLC()});
 
-/* Libreria di brani */
+/* Libreria di brani: per tonalità (con le dita da usare) o per livello */
+const CAT=[{"t":"Le corde vuote","key":"Corde vuote","ks":0,"st":0,"bpm":60,"s":"-5h -1h 3h 7h 7h 3h -1h -5h","strs":["Sol","Re","La","Mi"],"l":1,"comp":"Esercizio"},{"t":"Corde in movimento","key":"Corde vuote","ks":0,"st":0,"bpm":72,"s":"3q 3q 7q 7q 3e 3e 3e 3e 7q 7q -1q -1q 3h 7w","strs":["Re","La","Mi"],"l":2,"comp":"Esercizio"},{"t":"Hot Cross Buns","key":"Do maggiore","ks":0,"st":3,"bpm":100,"s":"0q -1q -2h 0q -1q -2h -2e -2e -2e -2e -1e -1e -1e -1e 0q -1q -2h","strs":["Sol","Re"],"l":3,"comp":"Tradizionale"},{"t":"Mary Had a Little Lamb","key":"Do maggiore","ks":0,"st":3,"bpm":104,"s":"0q -1q -2q -1q 0q 0q 0h -1q -1q -1h 0q 2q 2h 0q -1q -2q -1q 0q 0q 0q 0q -1q -1q 0q -1q -2w","strs":["Sol","Re"],"l":3,"comp":"Tradizionale"},{"t":"Au clair de la lune","key":"Do maggiore","ks":0,"st":3,"bpm":96,"s":"-2q -2q -2q -1q 0h -1h -2q 0q -1q -1q -2w","strs":["Sol","Re"],"l":3,"comp":"Tradizionale francese"},{"t":"Brilla brilla stellina","key":"Do maggiore","ks":0,"st":3,"bpm":100,"s":"-2q -2q 2q 2q 3q 3q 2h 1q 1q 0q 0q -1q -1q -2h 2q 2q 1q 1q 0q 0q -1h 2q 2q 1q 1q 0q 0q -1h -2q -2q 2q 2q 3q 3q 2h 1q 1q 0q 0q -1q -1q -2h","strs":["Sol","Re","La"],"l":3,"comp":"Tradizionale francese"},{"t":"Fra Martino","key":"Do maggiore","ks":0,"st":3,"bpm":108,"s":"-2q -1q 0q -2q -2q -1q 0q -2q 0q 1q 2h 0q 1q 2h 2e 3e 2e 1e 0q -2q 2e 3e 2e 1e 0q -2q -2q -5q -2h -2q -5q -2h","strs":["Sol","Re","La"],"l":3,"comp":"Tradizionale"},{"t":"Ode alla gioia","key":"Do maggiore","ks":0,"st":3,"bpm":112,"s":"0q 0q 1q 2q 2q 1q 0q -1q -2q -2q -1q 0q 0q. -1e -1h 0q 0q 1q 2q 2q 1q 0q -1q -2q -2q -1q 0q -1q. -2e -2h","strs":["Sol","Re"],"l":4,"comp":"L. van Beethoven"},{"t":"Jingle Bells","key":"Do maggiore","ks":0,"st":3,"bpm":120,"s":"0q 0q 0h 0q 0q 0h 0q 2q -2q. -1e 0w 1q 1q 1q. 1e 1q 0q 0q 0e 0e 0q -1q -1q 0q -1h 2h","strs":["Sol","Re"],"l":4,"comp":"J. L. Pierpont"},{"t":"Scala con il 4° dito","key":"Do maggiore","ks":0,"st":4,"bpm":72,"s":"-2q@03 -1q@04 0q@11 1q@12 2q@13 3q@14 4q@21 5q@22 5q@22 4q@21 3q@14 2q@13 1q@12 0q@11 -1q@04 -2q@03 -2w@03","strs":["Sol","Re","La"],"l":3,"comp":"Esercizio"},{"t":"Dialogo tra due corde","key":"Sol maggiore","ks":1,"st":1,"bpm":80,"s":"-5q -5q -4q -4q -5q -4q -5h -1q -1q 0q 0q -1q 0q -1h -5q -4q -1q 0q -1q 0q -4q -5q -5h -1h -5w","strs":["Sol","Re"],"l":5,"comp":"Esercizio"},{"t":"Brilla brilla stellina (inizio)","key":"Sol maggiore","ks":1,"st":1,"bpm":100,"s":"-5q -5q -1q -1q 0q 0q -1h","strs":["Sol","Re"],"l":5,"comp":"Tradizionale francese"},{"t":"Hot Cross Buns","key":"Sol maggiore","ks":1,"st":2,"bpm":100,"s":"-3q -4q -5h -3q -4q -5h -5e -5e -5e -5e -4e -4e -4e -4e -3q -4q -5h","strs":["Sol"],"l":5,"comp":"Tradizionale"},{"t":"Mary Had a Little Lamb","key":"Sol maggiore","ks":1,"st":2,"bpm":104,"s":"-3q -4q -5q -4q -3q -3q -3h -4q -4q -4h -3q -1q -1h -3q -4q -5q -4q -3q -3q -3q -3q -4q -4q -3q -4q -5w","strs":["Sol","Re"],"l":5,"comp":"Tradizionale"},{"t":"Au clair de la lune","key":"Sol maggiore","ks":1,"st":2,"bpm":96,"s":"-5q -5q -5q -4q -3h -4h -5q -3q -4q -4q -5w","strs":["Sol"],"l":5,"comp":"Tradizionale francese"},{"t":"Brilla brilla stellina","key":"Sol maggiore","ks":1,"st":3,"bpm":100,"s":"-5q -5q -1q -1q 0q 0q -1h -2q -2q -3q -3q -4q -4q -5h -1q -1q -2q -2q -3q -3q -4h -1q -1q -2q -2q -3q -3q -4h -5q -5q -1q -1q 0q 0q -1h -2q -2q -3q -3q -4q -4q -5h","strs":["Sol","Re"],"l":5,"comp":"Tradizionale francese"},{"t":"Fra Martino","key":"Sol maggiore","ks":1,"st":3,"bpm":108,"s":"2q 3q 4q 2q 2q 3q 4q 2q 4q 5q 6h 4q 5q 6h 6e 7e 6e 5e 4q 2q 6e 7e 6e 5e 4q 2q 2q -1q 2h 2q -1q 2h","strs":["Re","La","Mi"],"l":5,"comp":"Tradizionale"},{"t":"Ode alla gioia","key":"Sol maggiore","ks":1,"st":3,"bpm":112,"s":"-3q -3q -2q -1q -1q -2q -3q -4q -5q -5q -4q -3q -3q. -4e -4h -3q -3q -2q -1q -1q -2q -3q -4q -5q -5q -4q -3q -4q. -5e -5h","strs":["Sol","Re"],"l":5,"comp":"L. van Beethoven"},{"t":"Jingle Bells","key":"Sol maggiore","ks":1,"st":3,"bpm":120,"s":"-3q -3q -3h -3q -3q -3h -3q -1q -5q. -4e -3w -2q -2q -2q. -2e -2q -3q -3q -3e -3e -3q -4q -4q -3q -4h -1h","strs":["Sol","Re"],"l":5,"comp":"J. L. Pierpont"},{"t":"Arpeggio su tutte le corde","key":"Sol maggiore","ks":1,"st":3,"bpm":72,"s":"-5q -3q -1q 2q 4q 6q 9q 6q 4q 2q -1q -3q -5w","strs":["Sol","Re","La","Mi"],"l":5,"comp":"Esercizio"},{"t":"Scala con il 4° dito","key":"Sol maggiore","ks":1,"st":4,"bpm":72,"s":"-5q@00 -4q@01 -3q@02 -2q@03 -1q@04 0q@11 1sq@12 2q@13 2q@13 1sq@12 0q@11 -1q@04 -2q@03 -3q@02 -4q@01 -5q@00 -5w@00","strs":["Sol","Re"],"l":5,"comp":"Esercizio"},{"t":"Dialogo tra due corde","key":"Re maggiore","ks":2,"st":1,"bpm":80,"s":"-1q -1q 0q 0q -1q 0q -1h 3q 3q 4q 4q 3q 4q 3h -1q 0q 3q 4q 3q 4q 0q -1q -1h 3h -1w","strs":["Re","La"],"l":5,"comp":"Esercizio"},{"t":"Brilla brilla stellina (inizio)","key":"Re maggiore","ks":2,"st":1,"bpm":100,"s":"-1q -1q 3q 3q 4q 4q 3h","strs":["Re","La"],"l":5,"comp":"Tradizionale francese"},{"t":"Hot Cross Buns","key":"Re maggiore","ks":2,"st":2,"bpm":100,"s":"1sq 0q -1h 1sq 0q -1h -1e -1e -1e -1e 0e 0e 0e 0e 1sq 0q -1h","strs":["Re"],"l":5,"comp":"Tradizionale"},{"t":"Mary Had a Little Lamb","key":"Re maggiore","ks":2,"st":2,"bpm":104,"s":"1sq 0q -1q 0q 1sq 1sq 1sh 0q 0q 0h 1sq 3q 3h 1sq 0q -1q 0q 1sq 1sq 1sq 1sq 0q 0q 1sq 0q -1w","strs":["Re","La"],"l":5,"comp":"Tradizionale"},{"t":"Au clair de la lune","key":"Re maggiore","ks":2,"st":2,"bpm":96,"s":"-1q -1q -1q 0q 1sh 0h -1q 1sq 0q 0q -1w","strs":["Re"],"l":5,"comp":"Tradizionale francese"},{"t":"Brilla brilla stellina","key":"Re maggiore","ks":2,"st":3,"bpm":100,"s":"-1q -1q 3q 3q 4q 4q 3h 2q 2q 1sq 1sq 0q 0q -1h 3q 3q 2q 2q 1sq 1sq 0h 3q 3q 2q 2q 1sq 1sq 0h -1q -1q 3q 3q 4q 4q 3h 2q 2q 1sq 1sq 0q 0q -1h","strs":["Re","La"],"l":5,"comp":"Tradizionale francese"},{"t":"Fra Martino","key":"Re maggiore","ks":2,"st":3,"bpm":108,"s":"-1q 0q 1sq -1q -1q 0q 1sq -1q 1sq 2q 3h 1sq 2q 3h 3e 4e 3e 2e 1sq -1q 3e 4e 3e 2e 1sq -1q -1q -4q -1h -1q -4q -1h","strs":["Sol","Re","La"],"l":5,"comp":"Tradizionale"},{"t":"Ode alla gioia","key":"Re maggiore","ks":2,"st":3,"bpm":112,"s":"1sq 1sq 2q 3q 3q 2q 1sq 0q -1q -1q 0q 1sq 1sq. 0e 0h 1sq 1sq 2q 3q 3q 2q 1sq 0q -1q -1q 0q 1sq 0q. -1e -1h","strs":["Re","La"],"l":5,"comp":"L. van Beethoven"},{"t":"Jingle Bells","key":"Re maggiore","ks":2,"st":3,"bpm":120,"s":"1sq 1sq 1sh 1sq 1sq 1sh 1sq 3q -1q. 0e 1sw 2q 2q 2q. 2e 2q 1sq 1sq 1se 1se 1sq 0q 0q 1sq 0h 3h","strs":["Re","La"],"l":5,"comp":"J. L. Pierpont"},{"t":"Scala con il 4° dito","key":"Re maggiore","ks":2,"st":4,"bpm":72,"s":"-1q@10 0q@11 1sq@12 2q@13 3q@14 4q@21 5sq@22 6q@23 6q@23 5sq@22 4q@21 3q@14 2q@13 1sq@12 0q@11 -1q@04 -1w@04","strs":["Sol","Re","La"],"l":5,"comp":"Esercizio"},{"t":"Dialogo tra due corde","key":"La maggiore","ks":3,"st":1,"bpm":80,"s":"3q 3q 4q 4q 3q 4q 3h 7q 7q 8sq 8sq 7q 8sq 7h 3q 4q 7q 8sq 7q 8sq 4q 3q 3h 7h 3w","strs":["La","Mi"],"l":5,"comp":"Esercizio"},{"t":"Brilla brilla stellina (inizio)","key":"La maggiore","ks":3,"st":1,"bpm":100,"s":"3q 3q 7q 7q 8sq 8sq 7h","strs":["La","Mi"],"l":5,"comp":"Tradizionale francese"},{"t":"Hot Cross Buns","key":"La maggiore","ks":3,"st":2,"bpm":100,"s":"5sq 4q 3h 5sq 4q 3h 3e 3e 3e 3e 4e 4e 4e 4e 5sq 4q 3h","strs":["La"],"l":5,"comp":"Tradizionale"},{"t":"Mary Had a Little Lamb","key":"La maggiore","ks":3,"st":2,"bpm":104,"s":"5sq 4q 3q 4q 5sq 5sq 5sh 4q 4q 4h 5sq 7q 7h 5sq 4q 3q 4q 5sq 5sq 5sq 5sq 4q 4q 5sq 4q 3w","strs":["La","Mi"],"l":5,"comp":"Tradizionale"},{"t":"Au clair de la lune","key":"La maggiore","ks":3,"st":2,"bpm":96,"s":"3q 3q 3q 4q 5sh 4h 3q 5sq 4q 4q 3w","strs":["La"],"l":5,"comp":"Tradizionale francese"},{"t":"Brilla brilla stellina","key":"La maggiore","ks":3,"st":3,"bpm":100,"s":"-4q -4q 0q 0q 1sq 1sq 0h -1q -1q -2sq -2sq -3q -3q -4h 0q 0q -1q -1q -2sq -2sq -3h 0q 0q -1q -1q -2sq -2sq -3h -4q -4q 0q 0q 1sq 1sq 0h -1q -1q -2sq -2sq -3q -3q -4h","strs":["Sol","Re"],"l":5,"comp":"Tradizionale francese"},{"t":"Fra Martino","key":"La maggiore","ks":3,"st":3,"bpm":108,"s":"3q 4q 5sq 3q 3q 4q 5sq 3q 5sq 6q 7h 5sq 6q 7h 7e 8se 7e 6e 5sq 3q 7e 8se 7e 6e 5sq 3q 3q 0q 3h 3q 0q 3h","strs":["Re","La","Mi"],"l":5,"comp":"Tradizionale"},{"t":"Ode alla gioia","key":"La maggiore","ks":3,"st":3,"bpm":112,"s":"-2sq -2sq -1q 0q 0q -1q -2sq -3q -4q -4q -3q -2sq -2sq. -3e -3h -2sq -2sq -1q 0q 0q -1q -2sq -3q -4q -4q -3q -2sq -3q. -4e -4h","strs":["Sol","Re"],"l":5,"comp":"L. van Beethoven"},{"t":"Jingle Bells","key":"La maggiore","ks":3,"st":3,"bpm":120,"s":"-2sq -2sq -2sh -2sq -2sq -2sh -2sq 0q -4q. -3e -2sw -1q -1q -1q. -1e -1q -2sq -2sq -2se -2se -2sq -3q -3q -2sq -3h 0h","strs":["Sol","Re"],"l":5,"comp":"J. L. Pierpont"},{"t":"Scala con il 4° dito","key":"La maggiore","ks":3,"st":4,"bpm":72,"s":"3q@20 4q@21 5sq@22 6q@23 7q@24 8sq@31 9sq@32 10q@33 10q@33 9sq@32 8sq@31 7q@24 6q@23 5sq@22 4q@21 3q@14 3w@14","strs":["Re","La","Mi"],"l":5,"comp":"Esercizio"}];
 function parse(s,ts=4){
   let t=0;const ns=[];
   s.trim().split(/\s+/).forEach(k=>{
-    const m=/^(-?\d+|r)([whqe])(\.?)$/.exec(k);if(!m)return;
-    const q={n:m[1]=='r'?4:+m[1],v:'whqe'.indexOf(m[2]),d:m[3]?1:0,a:0,r:m[1]=='r'?1:0,b:Math.floor(t/ts)};
+    const m=/^(-?\d+|r)([sf]?)([whqe])(\.?)(?:@(\d)(\d))?$/.exec(k);if(!m)return;
+    const q={n:m[1]=='r'?4:+m[1],v:'whqe'.indexOf(m[3]),d:m[4]?1:0,a:m[2]=='s'?1:m[2]=='f'?-1:0,r:m[1]=='r'?1:0,b:Math.floor(t/ts)};
+    if(m[5]!=null){q.k=+m[5];q.f=+m[6]}
     ns.push(q);t+=bt(q);
   });
   return{ns,bars:Math.max(1,Math.ceil(t/ts))};
 }
-const PB=[
-  {t:'Le corde vuote',l:1,bpm:60,s:'-5h -1h 3h 7h 7h 3h -1h -5h'},
-  {t:'Corde in movimento',l:2,bpm:72,s:'3q 3q 7q 7q 3e 3e 3e 3e 7q 7q -1q -1q 3h 7w'},
-  {t:'Hot Cross Buns',l:3,bpm:100,s:'7q 6q 5h 7q 6q 5h 5e 5e 5e 5e 6e 6e 6e 6e 7q 6q 5h'},
-  {t:'Mary Had a Little Lamb',l:3,bpm:104,s:'7q 6q 5q 6q 7q 7q 7h 6q 6q 6h 7q 9q 9h 7q 6q 5q 6q 7q 7q 7q 7q 6q 6q 7q 6q 5w'},
-  {t:'Au clair de la lune (prima frase)',l:3,bpm:96,s:'5q 5q 5q 6q 7h 6h 5q 7q 6q 6q 5w'},
-  {t:'Fra Martino',l:3,bpm:108,s:'2q 3q 4q 2q 2q 3q 4q 2q 4q 5q 6h 4q 5q 6h 6e 7e 6e 5e 4q 2q 6e 7e 6e 5e 4q 2q 2q -1q 2h 2q -1q 2h'},
-  {t:'Brilla brilla stellina',l:3,bpm:100,s:'2q 2q 6q 6q 7q 7q 6h 5q 5q 4q 4q 3q 3q 2h 6q 6q 5q 5q 4q 4q 3h 6q 6q 5q 5q 4q 4q 3h 2q 2q 6q 6q 7q 7q 6h 5q 5q 4q 4q 3q 3q 2h'},
-  {t:'Ode alla gioia',l:4,bpm:112,s:'7q 7q 8q 9q 9q 8q 7q 6q 5q 5q 6q 7q 7q. 6e 6h 7q 7q 8q 9q 9q 8q 7q 6q 5q 5q 6q 7q 6q. 5e 5h'},
-  {t:'Jingle Bells',l:4,bpm:120,s:'7q 7q 7h 7q 7q 7h 7q 9q 5q. 6e 7w 8q 8q 8q. 8e 8q 7q 7q 7e 7e 7q 6q 6q 7q 6h 9h'}
-].map(p=>({...p,ts:4,...parse(p.s)}));
-const cl=q=>({v:Math.max(0,Math.min(3,+q.v|0)),d:q.d?1:0,n:Math.max(-5,Math.min(11,+q.n|0)),a:Math.max(-1,Math.min(1,+q.a|0)),b:Math.max(0,Math.min(15,+q.b|0)),r:q.r?1:0});
-const okTs=x=>[2,3,4].includes(+x)?+x:4;
+const PB=CAT.map(p=>({...p,ts:4,...parse(p.s)}));
+const cl=q=>({v:Math.max(0,Math.min(3,+q.v|0)),d:q.d?1:0,n:Math.max(-5,Math.min(11,+q.n|0)),a:Math.max(-1,Math.min(1,+q.a|0)),b:Math.max(0,Math.min(23,+q.b|0)),r:q.r?1:0});
+const okTs=x=>[2,3,4].includes(+x)?+x:4,okKs=x=>Math.max(-4,Math.min(4,+x|0));
 const allP=()=>[...PB,...lib.map(p=>({...p,c:1}))];
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
-const mkPiece=d=>({t:String(d.t).slice(0,30),l:Math.max(1,Math.min(5,+d.l|0)),bpm:Math.max(40,Math.min(160,+d.bpm|0||60)),ts:okTs(d.ts),bars:Math.max(1,Math.min(16,+d.bars|0)),ns:d.ns.slice(0,200).map(cl)});
+const mkPiece=d=>({t:String(d.t).slice(0,30),l:Math.max(1,Math.min(5,+d.l|0)),bpm:Math.max(40,Math.min(160,+d.bpm|0||60)),ts:okTs(d.ts),ks:okKs(d.ks),bars:Math.max(1,Math.min(24,+d.bars|0)),ns:d.ns.slice(0,300).map(cl)});
+let lmode=1;
+const STL=['Solo corde vuote','Corde vuote + 1° dito','Corde vuote + 1° e 2° dito','Corde vuote + 1°, 2° e 3° dito','Tutte le dita (anche il 4°)'];
+const KSL={'Corde vuote':'tutte e quattro le corde','Do maggiore':'nessuna alterazione','Sol maggiore':'1 diesis (Fa♯)','Re maggiore':'2 diesis (Fa♯ Do♯)','La maggiore':'3 diesis (Fa♯ Do♯ Sol♯)'};
+const KORD=['Corde vuote','Do maggiore','Sol maggiore','Re maggiore','La maggiore'];
+const pcard=(p,k)=>`<div class="box pc"><div><b>${esc(p.t)}</b><br><small>${p.bars} battute · ♩ = ${p.bpm||60}${p.strs?' · corde: '+esc(p.strs.join(', ')):''}${p.c?' · aggiunto da te':''}${lmode?'':p.key?' · '+esc(p.key):''}</small></div><div class="pb"><button data-a="o" data-k="${k}">▶ Apri</button>${p.c?`<button data-a="x" data-k="${k}" aria-label="Codice del brano">📋</button><button data-a="d" data-k="${k}" aria-label="Elimina il brano">🗑</button>`:''}</div></div>`;
 function rl(){
-  const all=allP();
-  $('#lib').innerHTML=[1,2,3,4,5].map(l=>{
-    const ps=all.filter(p=>p.l==l);
-    return ps.length?`<h3 class="lh">Livello ${l} · ${CD[l-1]}</h3>`+ps.map(p=>{const k=all.indexOf(p);return`<div class="box pc"><div><b>${esc(p.t)}</b><br><small>${p.bars} battute · ${okTs(p.ts)}/4 · ♩ = ${p.bpm||60}${p.c?' · aggiunto da te':''}</small></div><div class="pb"><button data-a="o" data-k="${k}">▶ Apri</button>${p.c?`<button data-a="x" data-k="${k}" aria-label="Codice del brano">📋</button><button data-a="d" data-k="${k}" aria-label="Elimina il brano">🗑</button>`:''}</div></div>`}).join(''):'';
-  }).join('');
+  const all=allP();let h='';
+  if(lmode){
+    [...KORD,'Brani aggiunti da te'].forEach(K=>{
+      const ps=all.filter(p=>(p.c?'Brani aggiunti da te':p.key)==K);if(!ps.length)return;
+      h+=`<h3 class="lh">${K}${KSL[K]?` <small>· ${KSL[K]}</small>`:''}</h3>`;
+      let st=-1;
+      ps.forEach(p=>{if(!p.c&&p.st!==st){st=p.st;h+=`<h4 class="sh">${STL[st]}</h4>`}h+=pcard(p,all.indexOf(p))});
+    });
+  }else{
+    [1,2,3,4,5].forEach(l=>{
+      const ps=all.filter(p=>p.l==l);
+      if(ps.length)h+=`<h3 class="lh">Livello ${l} · ${CD[l-1]}</h3>`+ps.map(p=>pcard(p,all.indexOf(p))).join('');
+    });
+  }
+  $('#lib').innerHTML=h;
 }
+$$('#lmo button').forEach(b=>b.onclick=()=>{$$('#lmo button').forEach(x=>x.classList.toggle('on',x==b));lmode=+b.dataset.m;rl()});
 $('#lib').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const k=+b.dataset.k,p=allP()[k],m=$('#lmsg');
   if(b.dataset.a=='o'){
-    comp.ns=p.ns.map(x=>({...x}));comp.bars=p.bars;comp.sel=null;comp.bpm=p.bpm||60;comp.ts=okTs(p.ts);comp.rest=0;
-    bpmUI();tsUI();setLC(p.l-1);rc();goTab('com');say('Premi «Suona con il violino»!');
+    comp.ns=p.ns.map(x=>({...x}));comp.bars=p.bars;comp.sel=null;comp.bpm=p.bpm||60;comp.ts=okTs(p.ts);comp.ks=okKs(p.ks);comp.rest=0;
+    bpmUI();tsUI();kyUI();setLC(p.l-1);rc();goTab('com');say('Premi «Suona con il violino»!');
   }else if(b.dataset.a=='x'){
-    const c=enc({t:p.t,l:p.l,bpm:p.bpm||60,ts:okTs(p.ts),bars:p.bars,ns:p.ns}),o=$('#li');o.value=c;o.select();
+    const c=enc({t:p.t,l:p.l,bpm:p.bpm||60,ts:okTs(p.ts),ks:okKs(p.ks),bars:p.bars,ns:p.ns}),o=$('#li');o.value=c;o.select();
     try{navigator.clipboard.writeText(c).then(()=>{m.textContent='Codice copiato: invialo a chi vuoi!'},()=>{m.textContent='Copia il codice qui sotto.'})}catch(er){m.textContent='Copia il codice qui sotto.'}
   }else{
     lib.splice(k-PB.length,1);LS.s('mcv_lib',lib);rl();
@@ -696,7 +746,7 @@ $('#lia').onclick=()=>{
 };
 $('#lbk').onclick=()=>{
   if(!comp.ns.length)return say('Componi qualcosa prima!');
-  lib.push({t:$('#tt').value.trim().slice(0,30)||'Il mio brano',l:lc+1,bpm:comp.bpm,ts:comp.ts,bars:comp.bars,ns:comp.ns.map(({v,d,n,a,b,r})=>({v,d,n,a,b,r}))});
+  lib.push({t:$('#tt').value.trim().slice(0,30)||'Il mio brano',l:lc+1,bpm:comp.bpm,ts:comp.ts,ks:comp.ks,bars:comp.bars,ns:strip(comp.ns)});
   LS.s('mcv_lib',lib);rl();$('#tt').value='';say('Brano aggiunto alla libreria! 📚');
 };
 
@@ -798,10 +848,10 @@ async function qRun(){
 }
 const setQL=lvl('lq',ND,i=>{ql=i;qIntro()});
 
-/* Ritmo */
-const RD=['Valori lunghi (semibreve e minima)','I quattro valori','Con il punto','Con le pause (il silenzio non si batte)','Più veloce (80 bpm), con punto e pause'];
+/* Ritmo: tieni premuto il pulsante per tutta la durata di ogni suono */
+const RD=['Valori lunghi (semibreve e minima)','I quattro valori','Con il punto','Con le pause (nel silenzio si rilascia)','Più veloce (80 bpm), con punto e pause'];
 const RP=[[0,1],[1,2,3],[1,2,3,4,5],[1,2,3,4,5],[1,2,3,4,5]],RRs=[0,0,0,1,1],RBr=[1,1,2,2,2],RT=[60,60,60,60,80];
-let rv=0;
+let rv=0,rg=1;
 function genRhythm(){
   const p=RP[rv],ns=[];
   for(let b=0;b<RBr[rv];b++){
@@ -811,40 +861,62 @@ function genRhythm(){
   if(!ns.some(q=>!q.r))ns[0].r=0;
   return ns;
 }
-function rIntro(){$('#rq').innerHTML='<button class="pri" style="margin:0">👏 Inizia a battere il ritmo!</button>';$('#rq button').onclick=runRhythm}
+/* E: note attese {s,e} in ms; H: pressioni {d,u} in ms. Valuta inizio e durata di ogni pressione. */
+function scoreHolds(E,H){
+  const used=new Set();let sc=0,ds=0,dd=0,cn=0;
+  E.forEach(n=>{
+    let bj=-1,bd=1e9;
+    H.forEach((h,j)=>{if(!used.has(j)&&Math.abs(h.d-n.s)<bd){bd=Math.abs(h.d-n.s);bj=j}});
+    if(bj<0||bd>350)return;
+    used.add(bj);
+    const h=H[bj],want=n.e-n.s-60,got=h.u-h.d,er=Math.abs(got-want),tol=Math.max(150,want*.25);
+    sc+=(bd<=110?.8:bd<=200?.5:.2)+(er<=tol?1.2:er<=2*tol?.6:0);ds+=h.d-n.s;dd+=got-want;cn++;
+  });
+  const extra=H.length-used.size;
+  return{sc:Math.max(0,sc-extra*.5),ds,dd,cn,extra};
+}
+function rIntro(){$('#rq').innerHTML='<button class="pri" style="margin:0">👆 Inizia l’esercizio di ritmo!</button>';$('#rq button').onclick=runRhythm}
 function runRhythm(){
-  const box=$('#rq'),bpm=RT[rv],B1=60/bpm;let i=0,pts=0,max=0;
+  const box=$('#rq'),bpm=RT[rv],B1=60/bpm,lead=4;let i=0,pts=0,max=0;
   const nx=()=>{
     if(i>=5){
       const pc=max?pts/max:0,st=pc>.85?3:pc>.6?2:1;
       box.innerHTML=`<div class="res"><div class="stars">${'⭐'.repeat(st)}</div><h3>Precisione ${Math.round(pc*100)}%</h3><button class="pri">Gioca ancora</button></div>`;
       logAdd('Ritmo · Livello '+(rv+1),Math.round(pc*100)+'%',Math.round(pc*50));box.querySelector('button').onclick=runRhythm;return;
     }
-    const ns=genRhythm(),tot=RBr[rv]*4,on=[];let t=0;i++;
-    ns.forEach(q=>{if(!q.r)on.push(t);t+=bt(q)});
-    box.innerHTML=`<div class="pr"><span>Ritmo ${i}/5 · ♩ = ${bpm}</span><span>⭐ ${Math.round(pts*10)/10}</span></div>${cH(ns,RBr[rv])[0]}<div class="chips"><button id="r1">👂 Ascolta</button><button id="r2" class="pri" style="margin:0">👏 Tocca a te</button></div><button id="tap" class="tap" disabled>Batti qui</button><p class="fb" id="rf" aria-live="polite">Prima ascolta, poi tocca a te!</p>`;
-    const rf=$('#rf'),tap=$('#tap');
-    $('#r1').onclick=()=>{rf.textContent='Ascolta…';playList(ns.map(q=>({n:q.n,a:0,b:bt(q),r:q.r})),null,()=>{rf.textContent='Ora tocca a te!'},B1,4)};
+    const ns=genRhythm(),tot=RBr[rv]*4,E=[];let t=0;i++;
+    ns.forEach(q=>{const dm=bt(q)*B1*1000;if(!q.r)E.push({s:lead*B1*1000+t,e:lead*B1*1000+t+dm});t+=dm});
+    box.innerHTML=`<div class="pr"><span>Ritmo ${i}/5 · ♩ = ${bpm}</span><span>⭐ ${Math.round(pts*10)/10}</span></div><div id="rst">${cH(ns,RBr[rv])[0]}</div><div class="chips"><button id="r1">👂 Ascolta</button><button id="rgb">${rg?'🔊 Con il suono':'🔇 Senza suono'}</button></div><button id="r2" class="pri" style="margin:0 0 8px">👆 Tocca a te</button><button id="tap" class="tap" disabled>Tieni premuto qui</button><p class="fb" id="rf" aria-live="polite">Ascolta il ritmo, poi tieni premuto il pulsante per tutta la durata di ogni suono e rilascialo nelle pause.</p>`;
+    const rf=$('#rf'),tap=$('#tap'),drw=p=>{const r=$('#rst');if(r)r.innerHTML=cH(ns,RBr[rv],null,p)[0]};
+    const list=ns.map(q=>({n:q.n,a:0,b:bt(q),r:q.r}));
+    $('#rgb').onclick=()=>{rg=rg?0:1;$('#rgb').textContent=rg?'🔊 Con il suono':'🔇 Senza suono'};
+    $('#r1').onclick=()=>{rf.textContent='Ascolta…';playList(list,k=>drw(ns[k]),()=>{drw(null);rf.textContent='Ora tocca a te!'},B1,4)};
     $('#r2').onclick=()=>{
       try{AC()}catch(e){}
-      $('#r1').disabled=$('#r2').disabled=true;tap.disabled=false;
-      const taps=[],start=performance.now()+25,lead=4;
-      tap.onpointerdown=e=>{e.preventDefault();taps.push(e.timeStamp);tap.classList.add('hit3');setTimeout(()=>tap.classList.remove('hit3'),90)};
+      $('#r1').disabled=$('#r2').disabled=$('#rgb').disabled=true;tap.disabled=false;
+      const holds=[],start=performance.now()+25;let cu=null;
+      const dn=e=>{e.preventDefault();if(cu)return;cu={d:e.timeStamp};tap.classList.add('hit3');try{tap.setPointerCapture(e.pointerId)}catch(_){}};
+      const up=e=>{if(!cu)return;cu.u=e.timeStamp;holds.push(cu);cu=null;tap.classList.remove('hit3')};
+      tap.onpointerdown=dn;tap.onpointerup=up;tap.onpointercancel=up;tap.oncontextmenu=e=>e.preventDefault();
       met(lead+tot,B1,1,4);
+      if(rg)playList(list,k=>drw(ns[k]),()=>drw(null),B1,4,lead*B1,1);
       for(let k=0;k<lead;k++)setTimeout(()=>{rf.textContent=(k+1)+'…'},k*B1*1000);
-      setTimeout(()=>{rf.textContent='Vai!'},lead*B1*1000);
+      setTimeout(()=>{rf.textContent=rg?'Vai! Tieni premuto mentre suona.':'Vai! Tieni premuto per ogni nota.'},lead*B1*1000);
       setTimeout(()=>{
-        tap.onpointerdown=null;tap.disabled=true;
-        const lat=ac?((ac.baseLatency||0)+(ac.outputLatency||0))*1000:0,T=taps.map(x=>x-start-lat),E=on.map(x=>(lead+x)*B1*1000),used=new Set();
-        let sc=0,ds=0,cn=0;
-        E.forEach(ex=>{
-          let bj=-1,bd=1e9;
-          T.forEach((tp,j)=>{if(!used.has(j)&&Math.abs(tp-ex)<bd){bd=Math.abs(tp-ex);bj=j}});
-          if(bj>=0&&bd<=300){used.add(bj);sc+=bd<=110?2:bd<=200?1.2:.5;ds+=T[bj]-ex;cn++}
-        });
-        sc=Math.max(0,sc-(taps.length-used.size)*.5);pts+=sc;max+=2*E.length;
-        const pc=sc/(2*E.length),avg=cn?ds/cn:0;
-        rf.textContent=(pc>.85?'Perfetto! 🎉':pc>.6?'Bene! 👍':'Riprova, ascolta bene il ritmo.')+(cn&&Math.abs(avg)>60?(avg>0?' Sei un po’ in ritardo.':' Sei un po’ in anticipo.'):'');
+        if(cu){cu.u=performance.now();holds.push(cu);cu=null}
+        tap.onpointerdown=tap.onpointerup=tap.onpointercancel=null;tap.disabled=true;tap.classList.remove('hit3');
+        const lat=ac?((ac.baseLatency||0)+(ac.outputLatency||0))*1000:0;
+        const r=scoreHolds(E,holds.map(h=>({d:h.d-start-lat,u:h.u-start-lat})));
+        pts+=r.sc;max+=2*E.length;
+        const pc=r.sc/(2*E.length);
+        let msg=pc>.85?'Perfetto! 🎉':pc>.6?'Bene! 👍':'Riprova, ascolta bene il ritmo.';
+        if(r.cn){
+          const a=r.ds/r.cn,b2=r.dd/r.cn;
+          if(Math.abs(a)>70)msg+=a>0?' Parti un po’ in ritardo.':' Parti un po’ in anticipo.';
+          if(b2<-150)msg+=' Tieni premuto più a lungo.';else if(b2>150)msg+=' Rilascia un po’ prima.';
+        }
+        if(r.extra)msg+=' Hai premuto dove non c’era una nota.';
+        rf.textContent=msg;
         const g=document.createElement('button');g.className='pri';g.textContent='Avanti ➜';g.onclick=nx;box.appendChild(g);
       },(lead+tot)*B1*1000+500);
     };
@@ -870,7 +942,7 @@ const TT={fig:['Figure','fig'],not:['Note','not'],mic:['Microfono','suo'],rit:['
 const taskKey=(t,l)=>t=='les'?'Lezione '+l:TT[t][0]+' · Livello '+l;
 function rep(n,l,c,x,s,bd){
   l=l.filter(e=>e&&typeof e=='object');
-  return`<h3>${esc(n)}</h3>`+(x!=null?`<p>⭐ ${+x|0} punti · ${ttl(+x|0)} · 🔥 ${+s|0} giorni · 🏅 ${+bd|0} medaglie</p>`:'')+(l.length?l.slice(-12).reverse().map(e=>`<div class="lg"><span>${esc(e.t)} · ${esc(e.g)}</span><b>${esc(e.s)}</b></div>`).join(''):'<p class="t">Ancora nessun esercizio.</p>')+c.filter(k=>k&&typeof k=='object').slice(-4).reverse().map(k=>`<h4>Composizione · ${esc(k.t)}</h4>${cH((Array.isArray(k.ns)?k.ns:[]).slice(0,200).filter(q=>q&&typeof q=='object').map(cl),Math.max(1,Math.min(16,+k.bars|0)),null,null,okTs(k.ts))[0]}`).join('');
+  return`<h3>${esc(n)}</h3>`+(x!=null?`<p>⭐ ${+x|0} punti · ${ttl(+x|0)} · 🔥 ${+s|0} giorni · 🏅 ${+bd|0} medaglie</p>`:'')+(l.length?l.slice(-12).reverse().map(e=>`<div class="lg"><span>${esc(e.t)} · ${esc(e.g)}</span><b>${esc(e.s)}</b></div>`).join(''):'<p class="t">Ancora nessun esercizio.</p>')+c.filter(k=>k&&typeof k=='object').slice(-4).reverse().map(k=>`<h4>Composizione · ${esc(k.t)}</h4>${cH((Array.isArray(k.ns)?k.ns:[]).slice(0,200).filter(q=>q&&typeof q=='object').map(cl),Math.max(1,Math.min(16,+k.bars|0)),null,null,okTs(k.ts),okKs(k.ks))[0]}`).join('');
 }
 function startTask(){
   const d=pd();if(!d||!d.task)return;
@@ -954,7 +1026,7 @@ const LES=[
  {t:'I valori delle note',go:'fig',h:()=>`<p>Ogni figura dura un certo numero di <b>battiti</b>. In una battuta da <b>4/4</b> ce ne sono 4: la frazione dice quanta parte della battuta occupa la figura.</p>${rowFig()}<p>Le <b>pause</b> sono silenzi lunghi come le note corrispondenti.</p>${rowRest()}<p>Una battuta completa: minima + semiminima + due crome = 2/4 + 1/4 + 1/8 + 1/8 = 4/4. Le crome vicine si uniscono con una stanghetta.</p>${cH([NT(1,0,3,0),NT(2,0,3,0),NT(3,0,3,0),NT(3,0,3,0)],1)[0]}<button class="pri" data-seq="3:0:2;3:0:1;3:0:.5;3:0:.5">▶ Ascolta la battuta</button>`},
  {t:'Le note sul pentagramma',go:'not',h:()=>`<p>Le note stanno sulle <b>righe</b> o negli <b>spazi</b>. Sulle righe, dal basso: <b>Mi Sol Si Re Fa</b>. Negli spazi: <b>Fa La Do Mi</b>. Sotto e sopra il pentagramma si scrivono dei piccoli trattini: i <b>tagli addizionali</b>.</p><p>Ecco tutte le note, dal <b>Sol</b> della corda più grave del violino (corda vuota) fino al <b>Si</b> acuto:</p>${staff(R(-5,3).map((n,i)=>({n,x:62+i*24,l:nm(n)})))}${staff(R(4,11).map((n,i)=>({n,x:70+i*26,l:nm(n)})))}<button class="pri" data-seq="${R(-5,11).map(n=>n+':0:1').join(';')}">▶ Ascolta tutta la scala</button><p>Mentre suona, guarda la tastiera del violino: ti mostra dove mettere il dito.</p>`},
  {t:'Il punto di valore',go:'fig',h:()=>`<p>Il <b>punto</b> accanto alla nota la allunga della <b>metà</b> del suo valore.</p><div style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center">${[[1,'Minima col punto','2/4 + 1/4 = 3/4 (3 battiti)'],[2,'Semiminima col punto','1/4 + 1/8 = 3/8 (1 battito e mezzo)'],[3,'Croma col punto','1/8 + 1/16 = 3/16 (¾ di battito)']].map(r=>`${fig(r[0],1)}<div><b>${r[1]}</b><br><small>${r[2]}</small></div>`).join('')}</div><p>La semibreve col punto (6/4) non entra in una battuta da 4/4.</p>${cH([NT(1,1,3,0),NT(2,0,3,0)],1)[0]}<p>Qui: minima col punto (3 battiti) + semiminima (1 battito) = 4/4.</p><button class="pri" data-seq="3:0:3;3:0:1">▶ Ascolta la battuta</button>`},
- {t:'Diesis e bemolli',go:'com',h:()=>`<p>Il <b>diesis ♯</b> alza la nota di un semitono, il <b>bemolle ♭</b> la abbassa di un semitono. Sul violino basta spostare un po’ il dito.</p>${staff([{n:4,x:90,l:'Si'},{n:4,a:-1,x:150,l:'Si♭'},{n:8,x:210,l:'Fa'},{n:8,a:1,x:270,l:'Fa♯'}])}<button class="pri" data-seq="4:0:1;4:-1:1;8:0:1;8:1:1">▶ Ascolta e guarda le dita</button><p>Il segno si scrive davanti alla nota. Nella scheda Componi, al livello 5, puoi usare ♯ e ♭ nelle tue melodie.</p>`}
+ {t:'Diesis e bemolli',go:'com',h:()=>`<p>Il <b>diesis ♯</b> alza la nota di un semitono, il <b>bemolle ♭</b> la abbassa di un semitono. Sul violino basta spostare un po’ il dito.</p>${staff([{n:4,x:90,l:'Si'},{n:4,a:-1,x:150,l:'Si♭'},{n:8,x:210,l:'Fa'},{n:8,a:1,x:270,l:'Fa♯'}])}<button class="pri" data-seq="4:0:1;4:-1:1;8:0:1;8:1:1">▶ Ascolta e guarda le dita</button><p>Il segno si scrive davanti alla nota. Nella scheda Componi, al livello 5, puoi usare ♯ e ♭ nelle tue melodie.</p><p>I diesis (o i bemolli) di un brano si scrivono una volta sola all’inizio di ogni riga, dopo la chiave: è l’<b>armatura</b>. Qui, in <b>Re maggiore</b>, ogni Fa e ogni Do si suonano un semitono più alti (Fa♯ e Do♯), anche se davanti alla nota non c’è il segno.</p>${staff([{n:8,a:1,x:150,l:'Fa♯'},{n:5,a:1,x:210,l:'Do♯'},{n:6,x:250,l:'Re'}],{ks:2})}`}
 ];
 let lesN=0;
 const lesDone=n=>{const d=pd();return d&&d.log.some(e=>e.g=='Lezione '+n)};
